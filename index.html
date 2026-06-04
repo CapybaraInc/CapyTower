@@ -3,297 +3,250 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Capy Tower — Битва с боссами</title>
+    <title>Capy Tower — Твоя схема</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
-        body { background:#0a0a1a; display:flex; justify-content:center; align-items:center; min-height:100vh; font-family:'Segoe UI', sans-serif; padding:20px; }
-        .container { max-width:480px; width:100%; background:#1a1a2e; border-radius:24px; padding:20px; box-shadow:0 0 40px #ff00ff33; border:1px solid #ff00ff44; }
-        .title { text-align:center; color:#ff00ff; font-size:1.8rem; margin-bottom:10px; }
-        .capy { text-align:center; font-size:4rem; }
-        .game-screen { background:#0a0a1a; border-radius:16px; padding:15px; min-height:350px; position:relative; }
-        .stats { display:flex; justify-content:space-between; color:#fff; padding:5px 0; font-size:0.9rem; }
-        .coins { color:#ffcc00; }
-        .wave { color:#ffa500; }
-        .upgrades { display:flex; gap:8px; margin-top:10px; }
+        body {
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: #1a1a2e;
+            border-radius: 24px;
+            padding: 15px;
+            box-shadow: 0 0 40px #ff00ff33;
+        }
+        .game-area {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: #0a0a1a;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2px solid #ff00ff;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: #3a2a1a;
+            border-top: 4px solid #5a4a2a;
+        }
+        .upgrades {
+            display: flex;
+            gap: 5px;
+            padding: 5px 10px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 12px;
+            margin-top: 5px;
+        }
         .upgrade-btn {
-            flex:1; padding:8px; border-radius:10px; border:1px solid #333;
-            background:#1a1a2e; color:#fff; cursor:pointer; text-align:center;
-            font-size:0.8rem; transition:0.2s;
+            flex: 1;
+            padding: 6px 4px;
+            border-radius: 8px;
+            border: 1px solid #ff00ff;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.7rem;
         }
-        .upgrade-btn:active { transform:scale(0.95); }
-        .upgrade-btn .level { color:#ff00ff; font-size:0.7rem; }
-        .upgrade-btn .cost { color:#ffcc00; font-size:0.7rem; }
-        .status-bar { display:flex; justify-content:space-between; margin:5px 0; font-size:0.7rem; color:#888; }
-        .btn { padding:8px 16px; border-radius:12px; border:none; background:#ff00ff; color:#fff; font-weight:bold; cursor:pointer; }
-        .btn:active { transform:scale(0.95); }
-        .shop-btn { padding:4px 10px; border-radius:12px; border:none; background:#ffa500; color:#fff; font-size:0.7rem; cursor:pointer; }
-        .shop-overlay {
-            position: fixed; top:0; left:0; width:100%; height:100%;
-            background: rgba(0,0,0,0.9); z-index:999;
-            display: flex; justify-content: center; align-items: center;
+        .upgrade-btn:active { transform: scale(0.95); }
+        .upgrade-btn .cost { color: #ffcc00; }
+        .shop-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8rem;
         }
-        .shop-content {
-            background: #1a1a2e; border-radius:20px; padding:20px; max-width:400px; width:100%;
-            border: 2px solid #ffa500;
-        }
-        .shop-content h2 { color:#ffa500; text-align:center; margin-bottom:15px; }
-        .shop-item { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #333; }
-        .shop-item:last-child { border-bottom:none; }
-        .shop-item .price { color:#ffcc00; }
-        .shop-item .owned { color:#4CAF50; }
+        .shop-btn.normal { background: #ff4444; color: #fff; }
+        .shop-btn.gold { background: #ffd700; color: #1a1a2e; top: 50px; }
     </style>
 </head>
 <body>
 <div class="container">
-    <div class="title">🦫 Capy Tower</div>
-    <div class="capy">🦫</div>
-    <div class="game-screen">
+    <div class="game-area">
         <canvas id="gameCanvas"></canvas>
-        <div class="stats">
-            <span class="coins">🍊 <span id="coinDisplay">0</span></span>
-            <span class="wave">🌊 Волна <span id="waveDisplay">1</span></span>
-            <button class="shop-btn" id="shopBtn">🛒</button>
-        </div>
-        <div class="upgrades">
-            <div class="upgrade-btn" id="upgradeTower">
-                🏰 Башня <span class="level" id="towerLevel">1/200</span>
-                <div class="cost">💰 <span id="towerCost">5</span></div>
-            </div>
-            <div class="upgrade-btn" id="upgradeCannon">
-                🔫 Пушка <span class="level" id="cannonLevel">1/200</span>
-                <div class="cost">💰 <span id="cannonCost">8</span></div>
-            </div>
-            <div class="upgrade-btn" id="upgradeCapy">
-                🦫 Капибара <span class="level" id="capyLevel">1/20</span>
-                <div class="cost">💰 <span id="capyCost">15</span></div>
+        <div class="ground">
+            <div class="upgrades">
+                <div class="upgrade-btn" id="upgradeTower">
+                    🏰 <span class="level">1</span>
+                    <div class="cost">💰5</div>
+                </div>
+                <div class="upgrade-btn" id="upgradeCannon">
+                    🔫 <span class="level">1</span>
+                    <div class="cost">💰8</div>
+                </div>
+                <div class="upgrade-btn" id="upgradeCapy">
+                    🦫 <span class="level">1</span>
+                    <div class="cost">💰15</div>
+                </div>
             </div>
         </div>
-        <div class="status-bar">
-            <span id="eventDisplay">Событие: ---</span>
-            <span id="bossDisplay">Босс: ---</span>
-        </div>
-        <button class="btn" id="startBtn">⚔️ Начать битву</button>
+        <button class="shop-btn normal" id="shopNormal">🛒</button>
+        <button class="shop-btn gold" id="shopGold">👑</button>
     </div>
 </div>
-
 <script>
-    // ===== ОСНОВНЫЕ ПЕРЕМЕННЫЕ =====
+    // ===== КАНВАС =====
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = 470;
+    const H = canvas.height = 320;
+
+    // ===== ПЕРЕМЕННЫЕ =====
     let coins = 0;
     let wave = 1;
     let gameActive = false;
-    let gameOver = false;
     let towerLevel = 1;
     let cannonLevel = 1;
     let capyLevel = 1;
-    let bossActive = false;
-    let bossDefeated = false;
-    let eventActive = false;
-    let eventTimer = 0;
-    let currentBoss = null;
-    let currentEvent = null;
-    let bossHp = 0;
-    let bossMaxHp = 0;
-    let eventTimeLeft = 0;
-    let lightningTimer = 0;
-    let orangeRainTimer = 0;
-    let fogActive = false;
-    let earthquakeActive = false;
-    let laserRainActive = false;
-    let fullMoonActive = false;
-
-    // ===== UI ЭЛЕМЕНТЫ =====
-    const coinDisplay = document.getElementById('coinDisplay');
-    const waveDisplay = document.getElementById('waveDisplay');
-    const towerLevelDisplay = document.getElementById('towerLevel');
-    const cannonLevelDisplay = document.getElementById('cannonLevel');
-    const capyLevelDisplay = document.getElementById('capyLevel');
-    const towerCostDisplay = document.getElementById('towerCost');
-    const cannonCostDisplay = document.getElementById('cannonCost');
-    const capyCostDisplay = document.getElementById('capyCost');
-    const eventDisplay = document.getElementById('eventDisplay');
-    const bossDisplay = document.getElementById('bossDisplay');
-    const startBtn = document.getElementById('startBtn');
-    const shopBtn = document.getElementById('shopBtn');
-
-    // ===== МЫШКИ =====
     let mice = [];
-    let spawnTimer = 0;
-    let micePerWave = 5;
-    let miceSpawned = 0;
-
-    // ===== СНАРЯДЫ =====
     let projectiles = [];
+    let gameOver = false;
 
-    // ===== КАПИБАРА =====
-    let capyX = 50;
-    let capyY = 50;
+    // ===== КАПИБАРА (на башне) =====
+    const capy = { x: 50, y: 230, w: 40, h: 40 };
 
-    // ===== БОССЫ =====
-    const bosses = [
-        { name: 'Мышиный король', emoji: '👑🐭', hp: 30, speed: 30, reward: 50 },
-        { name: 'Птица-хищник', emoji: '🦅', hp: 20, speed: 40, reward: 40 },
-        { name: 'Капибара-зомби', emoji: '🧟🦫', hp: 50, speed: 15, reward: 60 },
-        { name: 'Огненный шар', emoji: '🔥', hp: 15, speed: 35, reward: 30 },
-        { name: 'Ледяной дракон', emoji: '🐉❄️', hp: 40, speed: 20, reward: 70 }
-    ];
-
-    // ===== СОБЫТИЯ =====
-    const events = [
-        { name: 'Гроза', emoji: '⛈️', duration: 120 },
-        { name: 'Апельсиновый дождь', emoji: '🍊', duration: 180 },
-        { name: 'Туман', emoji: '🌫️', duration: 60 },
-        { name: 'Ураган', emoji: '🌀', duration: 120 },
-        { name: 'Апельсиновый бум', emoji: '🍊💥', duration: 120 },
-        { name: 'Лазерный дождь', emoji: '🔫', duration: 120 },
-        { name: 'Полнолуние', emoji: '🌕', duration: 120 }
-    ];
-
-    // ===== СКИНЫ КАПИБАР (магазин) =====
-    const capySkins = [
-        { id: 'default', name: 'Обычная', price: 0, emoji: '🦫' },
-        { id: 'golden', name: 'Золотая', price: 50, emoji: '🦁' },
-        { id: 'cyber', name: 'Кибер', price: 100, emoji: '🤖' },
-        { id: 'neon', name: 'Неоновая', price: 150, emoji: '💜' },
-        { id: 'ninja', name: 'Ниндзя', price: 200, emoji: '🥷' },
-        { id: 'dragon', name: 'Драконья', price: 300, emoji: '🐉' },
-        { id: 'cosmic', name: 'Космическая', price: 500, emoji: '👾' },
-        { id: 'legend', name: 'Легендарная', price: 1000, emoji: '👑' }
-    ];
-    let ownedSkins = ['default'];
-    let currentSkin = 'default';
-
-    // ===== UI ОБНОВЛЕНИЕ =====
-    function updateUI() {
-        coinDisplay.textContent = coins;
-        waveDisplay.textContent = wave;
-        towerLevelDisplay.textContent = towerLevel + '/200';
-        cannonLevelDisplay.textContent = cannonLevel + '/200';
-        capyLevelDisplay.textContent = capyLevel + '/20';
-        towerCostDisplay.textContent = 5 * towerLevel;
-        cannonCostDisplay.textContent = 8 * cannonLevel;
-        capyCostDisplay.textContent = 15 * (capyLevel + 1);
+    // ===== КРЫСКИ =====
+    function spawnMouse() {
+        const x = 100 + Math.random() * 300;
+        mice.push({
+            x: x, y: 310,
+            w: 20, h: 20,
+            hp: 2,
+            speed: 1 + Math.random() * 2
+        });
     }
 
-    // ===== ФУНКЦИЯ ОТРИСОВКИ =====
+    // ===== ОТРИСОВКА =====
     function draw() {
-        // (отрисовка будет здесь)
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, 0, W, H);
+
+        // Башня
+        ctx.fillStyle = '#8B5A2B';
+        ctx.fillRect(capy.x, capy.y, capy.w, capy.h);
+        // Капибара
+        ctx.fillStyle = '#c49a6c';
+        ctx.fillRect(capy.x + 5, capy.y - 10, 30, 20);
+
+        // Крыски
+        mice.forEach(m => {
+            ctx.fillStyle = '#666';
+            ctx.fillRect(m.x, m.y, m.w, m.h);
+        });
+
+        // Снаряды
+        projectiles.forEach(p => {
+            ctx.fillStyle = '#FFA500';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Счёт
+        ctx.fillStyle = '#ffcc00';
+        ctx.font = '16px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('🍊 ' + coins, 10, 30);
+        ctx.fillText('Волна ' + wave, 10, 55);
     }
 
-    // ===== ОСНОВНОЙ ЦИКЛ =====
+    // ===== ЦИКЛ =====
     function gameLoop() {
-        // (основная логика здесь)
+        if (gameActive && !gameOver) {
+            // Движение мышек
+            mice.forEach(m => {
+                m.y -= m.speed;
+            });
+
+            // Снаряды
+            projectiles.forEach(p => {
+                p.y -= 3;
+            });
+
+            // Удаление снарядов
+            projectiles = projectiles.filter(p => p.y > 0);
+
+            // Спавн мышек
+            if (Math.random() < 0.02) spawnMouse();
+
+            // Коллизии
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                let p = projectiles[i];
+                for (let j = mice.length - 1; j >= 0; j--) {
+                    let m = mice[j];
+                    if (p.x > m.x && p.x < m.x + m.w &&
+                        p.y > m.y && p.y < m.y + m.h) {
+                        m.hp--;
+                        projectiles.splice(i, 1);
+                        if (m.hp <= 0) {
+                            coins++;
+                            mice.splice(j, 1);
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // Стрельба
+            if (Math.random() < 0.05) {
+                projectiles.push({ x: capy.x + 20, y: capy.y - 10 });
+            }
+        }
+        draw();
         requestAnimationFrame(gameLoop);
     }
 
-    // ===== ЗАПУСК =====
-    updateUI();
-    gameLoop();
-
     // ===== ПРОКАЧКА =====
     document.getElementById('upgradeTower').addEventListener('click', () => {
-        const cost = 5 * towerLevel;
-        if (coins < cost || towerLevel >= 200) return;
-        coins -= cost;
-        towerLevel++;
-        updateUI();
+        if (coins >= 5) {
+            coins -= 5;
+            towerLevel++;
+        }
     });
-
     document.getElementById('upgradeCannon').addEventListener('click', () => {
-        const cost = 8 * cannonLevel;
-        if (coins < cost || cannonLevel >= 200) return;
-        coins -= cost;
-        cannonLevel++;
-        updateUI();
+        if (coins >= 8) {
+            coins -= 8;
+            cannonLevel++;
+        }
     });
-
     document.getElementById('upgradeCapy').addEventListener('click', () => {
-        const cost = 15 * (capyLevel + 1);
-        if (coins < cost || capyLevel >= 20) return;
-        coins -= cost;
-        capyLevel++;
-        updateUI();
-    });
-
-    // ===== СТАРТ =====
-    document.getElementById('startBtn').addEventListener('click', () => {
-        if (!gameActive) {
-            gameActive = true;
-            startBtn.textContent = '⚔️ В бою...';
-            // Запуск волн
-            setInterval(() => {
-                if (gameActive && !gameOver) {
-                    wave++;
-                    updateUI();
-                    // Проверка на босса
-                    if (wave % 10 === 0) {
-                        spawnBoss();
-                    }
-                    // Проверка на событие
-                    if (Math.random() < 0.2) {
-                        startRandomEvent();
-                    }
-                }
-            }, 10000);
+        if (coins >= 15) {
+            coins -= 15;
+            capyLevel++;
         }
     });
 
-    // ===== БОССЫ =====
-    function spawnBoss() {
-        const boss = bosses[Math.floor(Math.random() * bosses.length)];
-        currentBoss = boss;
-        bossActive = true;
-        bossDefeated = false;
-        bossHp = boss.hp + (wave / 10) * 5;
-        bossMaxHp = bossHp;
-        bossDisplay.textContent = `👑 Босс: ${boss.emoji}`;
-    }
-
-    // ===== СОБЫТИЯ =====
-    function startRandomEvent() {
-        const e = events[Math.floor(Math.random() * events.length)];
-        currentEvent = e;
-        eventActive = true;
-        eventTimeLeft = e.duration;
-        eventDisplay.textContent = `⚡ ${e.emoji} ${e.name} ${eventTimeLeft}s`;
-        // Эффекты событий
-        if (e.name === 'Гроза') lightningTimer = 10;
-        if (e.name === 'Апельсиновый дождь') orangeRainTimer = 5;
-        if (e.name === 'Туман') fogActive = true;
-        if (e.name === 'Ураган') {
-            // Урон мышам
-            setInterval(() => {
-                if (eventActive) {
-                    mice.forEach(m => m.hp -= 2);
-                }
-            }, 5000);
+    // ===== ЗАПУСК =====
+    gameActive = true;
+    gameLoop();
+    setInterval(() => {
+        if (gameActive) {
+            wave++;
         }
-        if (e.name === 'Лазерный дождь') laserRainActive = true;
-        if (e.name === 'Полнолуние') fullMoonActive = true;
-    }
-
-    // ===== МАГАЗИН =====
-    document.getElementById('shopBtn').addEventListener('click', () => {
-        const overlay = document.createElement('div');
-        overlay.className = 'shop-overlay';
-        overlay.innerHTML = `
-            <div class="shop-content">
-                <h2>🛒 Магазин</h2>
-                ${capySkins.map(skin => {
-                    const owned = ownedSkins.includes(skin.id);
-                    return `
-                        <div class="shop-item">
-                            <span>${skin.emoji} ${skin.name}</span>
-                            <span class="${owned ? 'owned' : 'price'}">
-                                ${owned ? '✅' : '🍊 ' + skin.price}
-                            </span>
-                        </div>
-                    `;
-                }).join('')}
-                <button onclick="document.body.removeChild(this.parentElement.parentElement)" style="width:100%; padding:10px; border-radius:12px; border:none; background:#ff00ff; color:#fff; margin-top:10px; cursor:pointer;">Закрыть</button>
-            </div>
-        `;
-        document.body.appendChild(overlay);
-    });
+    }, 5000);
 </script>
 </body>
 </html>
